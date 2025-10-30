@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>BW04</title>
+
+<style>
+*{box-sizing:border-box;font-family:"Segoe UI",sans-serif;transition:.2s;}
+body{margin:0;background:#fff9fb;}
+
+#A,#E{
+  height:55px;border:1px solid #ffd0e6;
+  text-align:center;line-height:55px;
+  font-weight:bold;background:#ffe6f2;
+  color:#b30059;box-shadow:0 2px 4px rgba(255,182,193,.4);
+}
+
+#row{display:flex;height:460px}
+
+#B,#D{
+  width:15%;border:1px solid #ffd0e6;text-align:center;
+  background:#fff2fa;color:#cc0066;padding-top:10px;
+}
+
+#C{
+  width:70%;border:1px solid #ffd0e6;padding:20px;
+  overflow:auto;background:white;border-radius:4px;
+}
+
+button{
+  margin:0 6px;height:30px;padding:4px 12px;border:none;
+  background:#ffb6d9;color:#6b0042;border-radius:6px;
+  cursor:pointer;font-weight:600;
+}
+
+button:hover{
+  background:#ff92cb;transform:translateY(-1px)
+}
+
+table{
+  border-collapse:collapse;width:100%;border-radius:6px;
+  overflow:hidden;box-shadow:0 2px 6px rgba(255,182,193,.5);
+}
+th{background:#ffccdf;color:#6b0042;padding:8px}
+td{border:1px solid #ffd8eb;padding:6px}
+tr:hover{background:#fff0f7}
+
+.yellow{background:#fff8b3!important}
+.magenta{background:#ffd1f9!important}
+
+td img{
+  border-radius:6px;box-shadow:0 2px 4px rgba(255,182,193,.4)
+}
+
+#clock{font-size:14px;color:#990052;margin-left:10px;}
+
+input{border:1px solid #ffb6d9;border-radius:4px;padding:4px 6px;margin-bottom:4px}
+</style>
+
+</head>
+<body onload="show_about()">
+
+<!-- ===================== PART A ===================== -->
+<div id="A">
+  <button onclick="show_about()">About me</button>
+  <button onclick="show_products()">Products</button>
+  <button onclick="show_employees()">Employees</button>
+  <button onclick="show_weather()">Weather API</button>
+  <button onclick="show_rss()">RSS</button>
+  <button onclick="login_logout()">Login/Logout</button>
+</div>
+
+<!-- =================== B–C–D ======================= -->
+<div id="row">
+  <div id="B"></div>
+  <div id="C"></div>
+  <div id="D"></div>
+</div>
+
+<!-- ==================== PART E ======================= -->
+<div id="E">
+  <span id="clock"></span>
+</div>
+
+<script>
+
+//======================================================
+// ========== PART A – ABOUT ME =========================
+//======================================================
+function show_about(){
+  document.getElementById("C").innerHTML=`
+    <h3>Student Information</h3>
+    ID: K234111408<br>
+    Name: Nguyễn Huỳnh Yến Nhi<br>
+    Class: K234111408<br>
+    <br><img src="avt.jpg" width="300">
+  `;
+  // part D = marquee as rule
+  show_marquee();
+}
+
+//======================================================
+// ========== PART A – PRODUCTS (XML) ===================
+//======================================================
+function show_products(){
+  document.getElementById("C").innerHTML = `
+    <h3>Product List</h3>
+    <table>
+      <thead><tr>
+        <th>ID</th><th>Name</th><th>Detail</th><th>Image</th>
+      </tr></thead>
+      <tbody id="p_tbody"></tbody>
+    </table>
+  `;
+
+  var url="https://api.allorigins.win/raw?url="+
+    encodeURIComponent("https://tranduythanh.com/datasets/CA01_products.xml");
+
+  var xhr=new XMLHttpRequest();
+  xhr.open("GET",url,true);
+
+  xhr.onreadystatechange=function(){
+    if(xhr.readyState===4 && xhr.status===200){
+      var xml=new DOMParser().parseFromString(xhr.responseText,"text/xml");
+      var items=xml.getElementsByTagName("product");
+      render_products(items);
+    }
+  };
+  xhr.send();
+}
+
+function textOf(el,tag){
+  var node=el.getElementsByTagName(tag)[0];
+  return node?node.textContent.trim():"";
+}
+
+function render_products(items){
+  var tb=document.getElementById("p_tbody");
+  tb.innerHTML="";
+  for(var i=0;i<items.length;i++){
+    var id=textOf(items[i],"id");
+    var name=textOf(items[i],"name");
+    var detail=textOf(items[i],"detail");
+    var image=textOf(items[i],"image");
+    var tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td>${id}</td><td>${name}</td>
+      <td style="max-width:350px">${detail}</td>
+      <td><img src="${image}" width="60"></td>
+    `;
+    tb.appendChild(tr);
+  }
+  show_marquee();
+}
+
+//======================================================
+// ========== PART A – EMPLOYEES (FORM JSON) ===========
+//======================================================
+
+let employees=[];
+function show_employees(){
+  document.getElementById("C").innerHTML=`
+    <h3>Employees</h3>
+    ID:<input id='eid'><br>
+    Name:<input id='ename'><br>
+    Phone:<input id='ephone'><br>
+    Email:<input id='eemail'><br>
+    Age:<input id='eage' type='number'><br>
+    <button onclick='addEmp()'>Add</button>
+    <div id='empTable'></div>
+  `;
+  renderEmp();
+  show_marquee();
+}
+
+function addEmp(){
+  let e={
+    id:eid.value,name:ename.value,
+    phone:ephone.value,email:eemail.value,
+    age:parseInt(eage.value)
+  };
+  employees.push(e);
+  renderEmp();
+}
+
+function delEmp(i){
+  if(confirm("Delete?")){employees.splice(i,1);renderEmp();}
+}
+
+function renderEmp(){
+  let t="<table><tr><th>ID</th><th>Name</th><th>Age</th><th>Phone</th><th>Email</th><th>Del</th></tr>";
+  for(let i=0;i<employees.length;i++){
+    let c=(employees[i].age>=18&&employees[i].age<=35)?"yellow":"magenta";
+    t+=`<tr class='${c}'><td>${employees[i].id}</td><td>${employees[i].name}</td>
+    <td>${employees[i].age}</td><td>${employees[i].phone}</td><td>${employees[i].email}</td>
+    <td><button onclick='delEmp(${i})'>X</button></td></tr>`;
+  }
+  t+="</table>";
+  document.getElementById("empTable").innerHTML=t;
+}
+
+// ========== PART A – WEATHER API ======================
+function show_weather(){
+  document.getElementById("C").innerHTML=`
+    <div id="my_div" style="height:120px;overflow-y:scroll;background:antiquewhite;"></div>
+    <table border="1" style="margin-top:10px;">
+      <caption>Weather</caption>
+      <thead><tr>
+        <th>City</th><th>Temp</th><th>Status</th><th>Icon</th>
+      </tr></thead>
+      <tbody id="weather_tbody"></tbody>
+    </table>
+  `;
+  get_weather_api();
+  show_marquee();
+}
+
+function get_weather_api(){
+  var xhr=new XMLHttpRequest();
+  xhr.open("GET","https://webapi.dantri.com.vn/misc",true);
+  xhr.send();
+  xhr.onreadystatechange=function(){
+    if(xhr.readyState==4 && xhr.status==200){
+      var j=xhr.responseText;
+      my_div.innerText=j;
+      var obj=JSON.parse(j);
+      display_weather(obj.weathers);
+    }
+  }
+}
+
+function display_weather(w){
+  let tb=document.getElementById("weather_tbody");
+  tb.innerHTML="";
+  for(let i=0;i<w.length;i++){
+    let tr=document.createElement("tr");
+    let icon=`https://openweathermap.org/img/wn/${w[i].icon}@2x.png`;
+    tr.innerHTML=`
+      <td>${w[i].name}</td>
+      <td>${w[i].temperature}°C</td>
+      <td>${w[i].clouds}</td>
+      <td><img src='${icon}' width='40'></td>
+    `;
+    tb.appendChild(tr);
+  }
+}
+
+//======================================================
+// ========== PART A – RSS (VNEXPRESS) ==================
+//======================================================
+function show_rss(){
+  document.getElementById("C").innerHTML=`
+    <div id="rss_raw" style="height:120px;overflow-y:auto;background:#faebd7;padding:8px"></div>
+    <table border="1" cellspacing="0" cellpadding="6" style="margin-top:10px;">
+      <caption><b>VNExpress Giáo dục (RSS)</b></caption>
+      <thead style="background:#f0f0f0;">
+        <tr><th>Tiêu đề</th><th>Ngày</th><th>Mô tả</th></tr>
+      </thead>
+      <tbody id="rss_tbody"></tbody>
+    </table>
+  `;
+  get_rss();
+  show_marquee();
+}
+
+function get_rss(){
+  var x=new XMLHttpRequest();
+  x.open("GET","https://api.allorigins.win/raw?url="+encodeURIComponent("https://vnexpress.net/rss/giao-duc.rss"),true);
+  x.onreadystatechange=function(){
+    if(x.readyState==4 && x.status==200){
+      var s=x.responseText;
+      rss_raw.innerText=s;
+      var xml=new DOMParser().parseFromString(s,"text/xml");
+      var items=xml.getElementsByTagName("item");
+      display_rss(items);
+    }
+  };
+  x.send();
+}
+
+function textOf(el,tag){let n=el.getElementsByTagName(tag)[0];return n?(n.textContent||"").trim():"";}
+
+function display_rss(items){
+  rss_tbody.innerHTML="";
+  for(let i=0;i<items.length;i++){
+    let title=textOf(items[i],"title");
+    let link=textOf(items[i],"link");
+    let pubDate=textOf(items[i],"pubDate");
+    let desc=textOf(items[i],"description");
+    let tr=document.createElement("tr");
+    tr.innerHTML=`
+      <td><a href="${link}" target="_blank">${title}</a></td>
+      <td>${pubDate}</td><td>${desc}</td>
+    `;
+    rss_tbody.appendChild(tr);
+  }
+}
+
+//======================================================
+// ========== PART B – VIETLOTT ==========
+function show_vietlott(){
+  document.getElementById("B").innerHTML = `
+    <div style="padding:8px">
+      <div style="text-align:left;font-weight:600;margin-bottom:6px">Vietlott Jackpot</div>
+
+      <label><input type="radio" name="jack" onclick="getJack('mega645')"> mega645</label><br>
+      <label><input type="radio" name="jack" onclick="getJack('power655')"> power655</label>
+
+      <div id="jackpot" style="margin-top:10px; background:#ffeaf6; border-radius:6px; padding:8px;"></div>
+
+      <table id="viet_t" style="width:100%; margin-top:8px; border-collapse:collapse">
+        <thead>
+          <tr style="background:#ffccdf">
+            <th style="border:1px solid #ffd8eb;padding:4px">Draw date</th>
+            <th style="border:1px solid #ffd8eb;padding:4px">Jackpot</th>
+            <th style="border:1px solid #ffd8eb;padding:4px">Numbers</th>
+            <th style="border:1px solid #ffd8eb;padding:4px">Status</th>
+          </tr>
+        </thead>
+        <tbody id="viet_body"></tbody>
+      </table>
+    </div>
+  `;
+}
+show_vietlott();
+function getJack(type){
+  const proxy = "https://api.allorigins.win/raw?url=";
+  const url = proxy + encodeURIComponent("https://webapi.dantri.com.vn/lottery/get-vietlott-jack");
+  const payload = JSON.parse(xhr.responseText);
+window.__lastPayload = payload; 
+
+
+  const box = document.getElementById("jackpot");
+  const tbody = document.getElementById("viet_body");
+
+  box.textContent = "Loading...";
+  tbody.innerHTML = "";
+
+  var xhr = new XMLHttpRequest();
+  xhr.open("GET", url, true);
+
+  xhr.onreadystatechange = function(){
+    if(xhr.readyState === 4 && xhr.status === 200){
+      try{
+        const payload = JSON.parse(xhr.responseText);
+
+        const games = payload.data[type].games;
+
+        renderVietlott(type, games, box, tbody);
+
+      }catch(e){
+        box.textContent = "Không đọc được dữ liệu.";
+      }
+    }
+  };
+
+  xhr.onerror = function(){
+    box.textContent = "Network/CORS error.";
+  };
+
+  xhr.send();
+}
+function renderVietlott(type, list, box, tbody){
+  const payload = window.__lastPayload; 
+
+  if(!list || list.length === 0){
+    const nd = payload.data[type].nextDraw;
+    box.innerHTML = `<b>${type}</b> jackpot: <span style="color:#e60073">${nd.jackpotDisplay}</span>`;
+    tbody.innerHTML = `
+      <tr>
+        <td style="border:1px solid #ffd8eb;padding:4px">${nd.drawDate}</td>
+        <td style="border:1px solid #ffd8eb;padding:4px">${nd.jackpotDisplay}</td>
+        <td style="border:1px solid #ffd8eb;padding:4px">???</td>
+        <td style="border:1px solid #ffd8eb;padding:4px">${nd.status}</td>
+      </tr>
+    `;
+    return;
+  }
+
+  const latest = list[0];
+
+  box.innerHTML = `<b>${type}</b> jackpot: <span style="color:#e60073">${latest.jackpotDisplay}</span>`;
+
+  tbody.innerHTML = "";
+  list.slice(0,3).forEach(item=>{
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td style="border:1px solid #ffd8eb;padding:4px">${item.drawDate}</td>
+      <td style="border:1px solid #ffd8eb;padding:4px">${item.jackpotDisplay}</td>
+      <td style="border:1px solid #ffd8eb;padding:4px">${item.result}</td>
+      <td style="border:1px solid #ffd8eb;padding:4px">${item.status}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+
+
+//======================================================
+// ========== PART D – MARQUEE ==========================
+//======================================================
+function show_marquee(){
+  document.getElementById("D").innerHTML=`
+    <marquee direction="down" scrollamount="3">
+      I declare that all of these solutions are my own and not copied from anyone in this class
+    </marquee>
+  `;
+}
+
+//======================================================
+// ========== PART E – FOOTER CLOCK =====================
+//======================================================
+setInterval(()=>{
+  clock.innerHTML="Designed by Nguyễn Huỳnh Yến Nhi, today is "+new Date().toLocaleString();
+},1000);
+
+//======================================================
+// ========== Part A – LOGIN/LOGOUT =====================
+//======================================================
+function login_logout(){
+  let u=localStorage.getItem("u");
+  if(u){localStorage.removeItem("u");alert("Logged out");}
+  else{
+    let x=prompt("Username?");
+    let y=prompt("Password?");
+    if(x=="admin"&&y=="123"){localStorage.setItem("u","OK");alert("Login success");}
+    else alert("Failed");
+  }
+}
+
+</script>
+
+</body>
+</html>
